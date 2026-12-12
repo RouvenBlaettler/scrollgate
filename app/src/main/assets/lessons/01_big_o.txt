@@ -1,0 +1,88 @@
+# Big-O: Wie schnell ist ein Algorithmus wirklich?
+
+Stell dir vor, du schreibst zwei Programme, die dasselbe Problem lösen. Auf deinem Laptop braucht das erste 0.2 Sekunden, das zweite 0.3 Sekunden. Ist das erste also besser? Nicht unbedingt. Die eigentliche Frage ist: Was passiert, wenn die Eingabe nicht 100, sondern 100 Millionen Elemente gross wird? Genau dafür gibt es die Big-O-Notation.
+
+## Die Grundidee
+
+Big-O beschreibt, wie der Aufwand eines Algorithmus wächst, wenn die Eingabegrösse n wächst. Es geht nicht um Sekunden, denn die hängen von Prozessor, Programmiersprache und Tagesform des Computers ab. Es geht um die Form der Wachstumskurve.
+
+Dabei gelten zwei Vereinfachungen:
+- Konstante Faktoren werden weggelassen. 3n und 100n sind beide O(n).
+- Nur der grösste Term zählt. n² + 50n + 7 ist O(n²), weil n² für grosse n alles andere überholt.
+
+Warum darf man das? Weil uns das Verhalten für sehr grosse n interessiert. Bei n = 1 000 000 ist n² eine Billion, 50n dagegen nur 50 Millionen. Der kleinere Term fällt praktisch nicht ins Gewicht.
+
+## Die wichtigsten Klassen, von schnell nach langsam
+
+O(1), konstant: Der Aufwand hängt gar nicht von n ab. Beispiel: auf das fünfte Element eines Arrays zugreifen. Der Computer rechnet die Speicheradresse direkt aus, egal wie lang das Array ist.
+
+O(log n), logarithmisch: Bei jedem Schritt wird das Problem halbiert. Klassisches Beispiel ist die binäre Suche in einer sortierten Liste. Du schaust in die Mitte, entscheidest, ob du links oder rechts weitersuchst, und wirfst die andere Hälfte weg. Bei einer Million Elementen brauchst du nur etwa 20 Schritte, weil 2 hoch 20 ungefähr eine Million ist.
+
+O(n), linear: Du schaust dir jedes Element einmal an. Beispiel: das Maximum in einer unsortierten Liste finden. Doppelt so viele Daten bedeuten doppelt so viel Arbeit.
+
+O(n log n): Das ist die Klasse der guten Sortierverfahren wie Mergesort. Die Liste wird immer wieder halbiert (das ist das log n), und auf jeder Ebene wird jedes Element einmal angefasst (das ist das n). Man kann beweisen, dass vergleichsbasiertes Sortieren im Allgemeinen nicht schneller als n log n geht.
+
+O(n²), quadratisch: Typisch für zwei verschachtelte Schleifen, die beide über die Eingabe laufen. Beispiel: Bubblesort, oder für jedes Paar von Elementen prüfen, ob sie gleich sind. Bei 10-mal mehr Daten braucht es 100-mal so lange.
+
+O(2^n), exponentiell: Jedes zusätzliche Element verdoppelt den Aufwand. Beispiel: alle Teilmengen einer Menge ausprobieren. Schon bei n = 60 wäre das mehr Arbeit, als alle Computer der Welt in deinem Leben schaffen.
+
+## Ein Gefühl für die Zahlen
+
+Nimm an, ein Schritt dauert eine Mikrosekunde und n ist eine Million:
+- O(log n): etwa 20 Mikrosekunden
+- O(n): eine Sekunde
+- O(n log n): etwa 20 Sekunden
+- O(n²): etwa 11.5 Tage
+
+Diese Tabelle erklärt, warum Informatiker so viel Zeit in bessere Algorithmen investieren. Kein schnellerer Prozessor rettet dich von 11 Tagen auf 20 Sekunden. Ein besserer Algorithmus schon.
+
+## Wie man Big-O abliest
+
+Für einfachen Code gibt es Faustregeln:
+- Eine Schleife über n Elemente ergibt O(n).
+- Zwei verschachtelte Schleifen über n ergeben O(n²).
+- Zwei Schleifen hintereinander ergeben O(n) + O(n) = O(n), nicht O(n²).
+- Eine Schleife, in der n jedes Mal halbiert wird, ergibt O(log n).
+- Ruft eine Funktion sich zweimal selbst auf und verkleinert n dabei nur um 1, droht O(2^n).
+
+Ein häufiger Fehler: Eine Funktion aus einer Bibliothek wird als O(1) betrachtet, obwohl sie intern eine Schleife hat. Wenn du in einer Schleife über n Elemente jedes Mal "ist x in dieser Liste?" fragst, und die Liste selbst n Elemente hat, ist das insgesamt O(n²), auch wenn es nur eine sichtbare Schleife gibt.
+
+## Best, Average und Worst Case
+
+Big-O wird meist für den schlechtesten Fall (Worst Case) angegeben, weil man damit eine Garantie hat. Manchmal unterscheiden sich die Fälle stark. Quicksort braucht im Durchschnitt O(n log n), im schlechtesten Fall aber O(n²), zum Beispiel wenn man immer das kleinste Element als Pivot erwischt. Eine Hashtabelle findet Elemente im Durchschnitt in O(1), im Worst Case aber in O(n).
+
+## Nicht nur Zeit, auch Speicher
+
+Dieselbe Notation gibt es für den Speicherverbrauch, die sogenannte Platzkomplexität. Mergesort braucht O(n) zusätzlichen Speicher für das Zusammenfügen. Ein rekursiver Algorithmus braucht Platz auf dem Call Stack, nämlich so viel, wie die Rekursion tief ist.
+
+## Fazit
+
+Big-O ist eine Sprache, um über Skalierbarkeit zu sprechen. Wenn dich im Bewerbungsgespräch jemand fragt "Geht das besser?", meint er fast immer: Kannst du die Big-O-Klasse verbessern, zum Beispiel von O(n²) auf O(n log n) oder O(n)? Das ist oft der Unterschied zwischen einem Programm, das funktioniert, und einem, das bei echten Datenmengen hängen bleibt.
+
+?? Welche Big-O-Klasse hat 4n² + 300n + 12?
+- O(4n²)
+* O(n²)
+- O(n³)
+- O(n² + n)
+> Konstante Faktoren fallen weg, und nur der am schnellsten wachsende Term bleibt übrig.
+
+?? Wie viele Schritte braucht die binäre Suche ungefähr bei einer Million sortierter Elemente?
+- etwa 1000
+- etwa 500 000
+* etwa 20
+- genau 1
+> Jeder Schritt halbiert den Suchbereich. 2 hoch 20 ist ungefähr eine Million, also reichen etwa 20 Halbierungen.
+
+?? Zwei Schleifen über n Elemente stehen hintereinander, nicht verschachtelt. Welche Laufzeit ergibt das?
+* O(n)
+- O(n²)
+- O(2^n)
+- O(log n)
+> O(n) + O(n) = O(2n), und der Faktor 2 fällt weg. Quadratisch wird es erst bei Verschachtelung.
+
+?? Welche Aussage über Quicksort stimmt?
+- Es ist immer O(n log n).
+- Es ist immer O(n²).
+* Im Durchschnitt O(n log n), im Worst Case O(n²).
+- Es ist O(n), weil es in-place sortiert.
+> Bei einer sehr schlechten Pivot-Wahl entartet Quicksort zu quadratischer Laufzeit.

@@ -1,0 +1,79 @@
+# Hashtabellen: Suchen in konstanter Zeit
+
+Python-Dictionaries, Java-HashMaps, JavaScript-Objekte und Sets haben alle dasselbe Prinzip im Bauch: die Hashtabelle. Sie ist vermutlich die nützlichste Datenstruktur überhaupt, weil sie Einfügen, Suchen und Löschen im Durchschnitt in O(1) schafft. Wie geht das?
+
+## Das Problem
+
+Angenommen, du willst zu jeder Matrikelnummer den Namen speichern. In einer unsortierten Liste müsstest du zum Suchen alles durchgehen, das ist O(n). In einer sortierten Liste ginge binäre Suche in O(log n), aber Einfügen wäre teuer, weil du Elemente verschieben musst. Ideal wäre: Ich gebe dir den Schlüssel, und du weisst sofort, wo der Wert liegt.
+
+## Die Idee: Aus dem Schlüssel eine Position berechnen
+
+Eine Hashtabelle ist intern einfach ein Array mit m Plätzen, auch Buckets genannt. Eine Hashfunktion h nimmt den Schlüssel und macht daraus eine Zahl. Diese Zahl wird mit modulo m auf einen gültigen Index abgebildet:
+
+Index = h(Schlüssel) mod m
+
+Willst du den Wert zu einem Schlüssel finden, rechnest du einfach denselben Index nochmal aus und schaust dort nach. Kein Durchsuchen nötig, deshalb O(1).
+
+## Was macht eine gute Hashfunktion aus?
+
+- Deterministisch: Derselbe Schlüssel ergibt immer denselben Hash. Sonst findest du deine Daten nie wieder.
+- Gleichmässig verteilt: Die Schlüssel sollen möglichst zufällig über alle Buckets streuen.
+- Schnell zu berechnen: Sonst ist der Vorteil dahin.
+
+Eine schlechte Hashfunktion für Strings wäre zum Beispiel "nimm die Länge des Strings". Dann landen alle Wörter mit fünf Buchstaben im selben Bucket.
+
+## Kollisionen sind unvermeidlich
+
+Weil es viel mehr mögliche Schlüssel als Buckets gibt, landen irgendwann zwei verschiedene Schlüssel am selben Index. Das nennt man Kollision. Das Schubfachprinzip garantiert, dass das passiert: Bei 11 Socken und 10 Schubladen muss eine Schublade zwei Socken enthalten. Es gibt zwei klassische Strategien damit umzugehen.
+
+Verkettung (Chaining): Jeder Bucket enthält eine kleine Liste. Bei einer Kollision wird das neue Element einfach an diese Liste angehängt. Beim Suchen geht man die kurze Liste im Bucket durch.
+
+Offene Adressierung (Open Addressing): Ist der berechnete Platz besetzt, probiert man nach einer festen Regel den nächsten Platz, zum Beispiel einfach den nächsten Index (Linear Probing). Beim Suchen folgt man derselben Regel, bis man den Schlüssel oder einen leeren Platz findet.
+
+## Der Load Factor und das Vergrössern
+
+Der Load Factor ist das Verhältnis von gespeicherten Elementen zu Buckets, also n / m. Je voller die Tabelle, desto mehr Kollisionen und desto langsamer wird sie. Darum vergrössern Hashtabellen sich automatisch, sobald der Load Factor eine Schwelle überschreitet. In Java liegt diese Schwelle standardmässig bei 0.75.
+
+Beim Vergrössern wird ein neues, meist doppelt so grosses Array angelegt, und alle Elemente werden neu eingefügt (Rehashing), weil sich durch das neue m alle Indizes ändern. Das kostet einmalig O(n). Weil die Grösse jedes Mal verdoppelt wird, passiert das aber so selten, dass es sich über viele Einfügungen verteilt. Man spricht von amortisiert O(1) pro Einfügen.
+
+## Der Worst Case
+
+Wenn sehr viele Schlüssel im selben Bucket landen, wird die Hashtabelle zu einer langen Liste, und Suchen kostet O(n). Das kann zufällig passieren oder absichtlich: Angreifer haben Webserver lahmgelegt, indem sie gezielt Formulardaten mit kollidierenden Schlüsseln geschickt haben (Hash-Flooding). Moderne Sprachen verwenden deshalb zufällige Startwerte für ihre Hashfunktionen. Java wandelt zudem sehr lange Bucket-Listen intern in balancierte Bäume um, damit selbst der schlimmste Fall nur O(log n) kostet.
+
+## Wichtige Regel für eigene Klassen
+
+Wenn zwei Objekte als gleich gelten (equals), müssen sie denselben Hashcode haben. Überschreibst du in Java equals, aber nicht hashCode, landen zwei "gleiche" Objekte in verschiedenen Buckets, und die HashMap findet dein Objekt nicht mehr. Umgekehrt dürfen ungleiche Objekte durchaus denselben Hashcode haben, das ist einfach eine Kollision.
+
+Ausserdem sollten Schlüssel unveränderlich sein. Änderst du ein Objekt, nachdem es als Schlüssel eingefügt wurde, ändert sich sein Hash, und es liegt plötzlich im falschen Bucket.
+
+## Wann keine Hashtabelle?
+
+Hashtabellen haben keine Ordnung. Willst du alle Schlüssel sortiert ausgeben oder "alle Werte zwischen 10 und 20" finden, ist ein balancierter Suchbaum (z. B. TreeMap) besser. Der braucht O(log n) pro Operation, hält die Daten aber sortiert.
+
+?? Wie wird in einer Hashtabelle typischerweise der Index berechnet?
+- Index = Länge des Schlüssels
+* Index = h(Schlüssel) mod m
+- Index = Anzahl Elemente mod m
+- Durch binäre Suche
+> Die Hashfunktion macht aus dem Schlüssel eine Zahl, modulo m bildet sie auf einen gültigen Array-Index ab.
+
+?? Was passiert typischerweise, wenn der Load Factor einer Hashtabelle zu gross wird?
+- Neue Elemente werden abgelehnt.
+- Die Tabelle wird sortiert.
+* Das Array wird vergrössert und alle Elemente werden neu gehasht.
+- Die Hashfunktion wird gelöscht.
+> Durch das grössere m ändern sich alle Indizes, darum muss jedes Element neu eingefügt werden.
+
+?? Du überschreibst in Java equals(), aber nicht hashCode(). Was ist das Problem?
+- Das Programm kompiliert nicht.
+* Gleiche Objekte können in verschiedenen Buckets landen und werden nicht gefunden.
+- Die HashMap wird automatisch zu einer TreeMap.
+- Es gibt kein Problem.
+> Gleiche Objekte müssen denselben Hashcode haben, sonst sucht die HashMap im falschen Bucket.
+
+?? Wofür ist ein balancierter Suchbaum besser geeignet als eine Hashtabelle?
+- Für schnelleres Suchen nach genau einem Schlüssel
+* Für Bereichsabfragen und sortierte Ausgabe
+- Für weniger Speicherverbrauch in jedem Fall
+- Für Schlüssel ohne Hashfunktion, die nie verglichen werden können
+> Hashtabellen haben keine Ordnung. Ein Suchbaum hält die Schlüssel sortiert und kann deshalb Bereiche effizient abfragen.

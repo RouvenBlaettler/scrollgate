@@ -1,0 +1,82 @@
+# Prozesse, Threads und Race Conditions
+
+Auf deinem Laptop laufen gerade Browser, Musik, Chat und dutzende Hintergrunddienste gleichzeitig, obwohl der Prozessor vielleicht nur 8 Kerne hat. Wie organisiert das Betriebssystem das? Die zwei zentralen Begriffe sind Prozess und Thread.
+
+## Was ist ein Prozess?
+
+Ein Programm ist nur eine Datei auf der Festplatte. Ein Prozess ist ein laufendes Programm. Startest du ein Programm zweimal, gibt es zwei Prozesse. Jeder Prozess bekommt vom Betriebssystem:
+- einen eigenen virtuellen Adressraum, also seinen eigenen Speicher mit Code, Heap und Stack,
+- eigene Ressourcen wie offene Dateien und Netzwerkverbindungen,
+- mindestens einen Thread, der den Code ausführt.
+
+Der wichtigste Punkt ist die Isolation. Ein Prozess kann nicht einfach im Speicher eines anderen Prozesses lesen oder schreiben. Stürzt ein Tab im Browser ab, reisst er deshalb nicht den ganzen Browser mit, weil moderne Browser jeden Tab in einem eigenen Prozess laufen lassen. Wollen Prozesse zusammenarbeiten, brauchen sie ausdrückliche Wege der Interprozesskommunikation, etwa Pipes, Sockets oder gemeinsam freigegebenen Speicher.
+
+## Was ist ein Thread?
+
+Ein Thread ist ein Ausführungsstrang innerhalb eines Prozesses. Ein Prozess kann viele Threads haben. Sie teilen sich den Speicher und die Ressourcen des Prozesses, also Code, Heap und globale Variablen. Jeder Thread hat aber seinen eigenen Stack und seine eigenen Registerwerte, also seinen eigenen Platz im Programm.
+
+Vorteile von Threads:
+- Sie sind leichter als Prozesse. Erstellen und Wechseln kostet weniger.
+- Sie können direkt über gemeinsamen Speicher zusammenarbeiten.
+- Eine App bleibt bedienbar, während ein anderer Thread im Hintergrund arbeitet. Auf Android zum Beispiel darf der UI-Thread nie blockiert werden, sonst erscheint die Meldung "App reagiert nicht".
+
+Der Nachteil ist genau derselbe Punkt: gemeinsamer Speicher bedeutet, dass Threads sich gegenseitig in die Quere kommen können.
+
+## Wie das Betriebssystem alles gleichzeitig laufen lässt
+
+Der Scheduler des Betriebssystems verteilt die Rechenzeit. Ein Thread darf eine kurze Zeit rechnen, typischerweise einige Millisekunden, dann wird er unterbrochen, und ein anderer kommt dran. Diesen Wechsel nennt man Context Switch: Die Register des alten Threads werden gesichert, die des neuen geladen. Weil das sehr schnell und sehr oft passiert, wirkt es, als liefe alles gleichzeitig. Das ist Nebenläufigkeit (Concurrency). Echte Gleichzeitigkeit (Parallelism) gibt es nur, wenn mehrere Kerne wirklich zur selben Zeit rechnen.
+
+Ein Context Switch zwischen Threads desselben Prozesses ist günstiger als zwischen Prozessen, weil der Adressraum gleich bleibt und Caches weniger leiden.
+
+## Das grosse Problem: Race Conditions
+
+Nimm an, zwei Threads erhöhen dieselbe Variable counter jeweils 1000-mal um 1. Erwartet wären am Ende 2000. Oft kommt aber weniger heraus. Warum?
+
+counter = counter + 1 ist für den Prozessor kein einzelner Schritt, sondern drei:
+- den Wert aus dem Speicher lesen,
+- 1 addieren,
+- das Ergebnis zurückschreiben.
+
+Passiert nun Folgendes: Thread A liest 5. Der Scheduler wechselt. Thread B liest auch 5, rechnet 6 und schreibt 6. Dann macht A weiter, rechnet ebenfalls 6 und schreibt 6. Zwei Erhöhungen haben stattgefunden, aber der Wert ist nur um 1 gestiegen. Eine Aktualisierung ist verloren gegangen.
+
+Wenn das Ergebnis davon abhängt, in welcher zufälligen Reihenfolge Threads ausgeführt werden, spricht man von einer Race Condition. Solche Fehler sind besonders gemein, weil sie nur manchmal auftreten und beim Debuggen oft verschwinden.
+
+## Die Lösung: Synchronisation
+
+Den Codeabschnitt, der auf gemeinsame Daten zugreift, nennt man kritischen Abschnitt. Es muss sichergestellt sein, dass immer nur ein Thread gleichzeitig darin ist. Das Werkzeug dafür ist ein Mutex (Mutual Exclusion), auch Lock genannt:
+- Vor dem kritischen Abschnitt wird das Lock genommen. Ist es schon besetzt, wartet der Thread.
+- Nach dem Abschnitt wird das Lock wieder freigegeben.
+
+In Java erledigt das zum Beispiel das Schlüsselwort synchronized. Für einfache Zähler gibt es auch atomare Operationen, die Lesen, Ändern und Schreiben als einen unteilbaren Schritt ausführen.
+
+## Neues Problem: Deadlocks
+
+Locks bringen eine neue Gefahr. Thread A hält Lock 1 und wartet auf Lock 2. Thread B hält Lock 2 und wartet auf Lock 1. Beide warten für immer. Das ist ein Deadlock. Eine einfache und wirksame Gegenmassnahme: Alle Threads nehmen mehrere Locks immer in derselben festen Reihenfolge. Dann kann kein Kreis aus gegenseitigem Warten entstehen.
+
+?? Was teilen sich Threads desselben Prozesses?
+- Nichts, jeder Thread ist komplett isoliert.
+- Nur den Stack
+* Den Heap und die globalen Daten, aber jeder hat seinen eigenen Stack
+- Den Speicher aller anderen Prozesse
+> Threads teilen den Adressraum ihres Prozesses. Jeder Thread braucht aber einen eigenen Stack für seine Funktionsaufrufe.
+
+?? Warum kann counter = counter + 1 mit zwei Threads Updates verlieren?
+* Weil Lesen, Addieren und Schreiben drei Schritte sind, zwischen denen gewechselt werden kann
+- Weil Threads keine Variablen ändern dürfen
+- Weil Integer-Addition in Threads ungenau ist
+- Weil jeder Thread eine eigene Kopie des Heaps hat
+> Liest ein zweiter Thread den alten Wert, bevor der erste zurückgeschrieben hat, überschreiben sie sich gegenseitig.
+
+?? Was ist ein Deadlock?
+- Ein Thread, der abgestürzt ist
+- Ein Prozess ohne Threads
+* Zwei oder mehr Threads warten gegenseitig auf Locks, die der andere hält, und kommen nie weiter.
+- Ein Speicherleck
+> Ein Kreis von gegenseitigem Warten. Feste Reihenfolge beim Sperren verhindert ihn.
+
+?? Was unterscheidet Prozesse vor allem von Threads?
+- Prozesse sind immer schneller.
+* Prozesse haben einen eigenen, isolierten Adressraum.
+- Prozesse können nicht abstürzen.
+- Prozesse laufen nur auf einem Kern.
+> Die Isolation schützt Prozesse voreinander, macht Kommunikation aber aufwändiger als bei Threads.

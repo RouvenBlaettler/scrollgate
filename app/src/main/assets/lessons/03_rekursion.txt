@@ -1,0 +1,87 @@
+# Rekursion und der Call Stack
+
+Rekursion heisst: Eine Funktion ruft sich selbst auf. Das klingt zuerst nach einer Endlosschleife, ist aber eine der elegantesten Ideen der Informatik. Viele Probleme lassen sich so beschreiben: "Die Lösung für das grosse Problem setzt sich aus Lösungen für kleinere Versionen desselben Problems zusammen."
+
+## Die zwei Zutaten
+
+Jede korrekte Rekursion braucht genau zwei Dinge:
+- Einen Basisfall: eine Situation, die so einfach ist, dass man die Antwort direkt kennt, ohne sich selbst aufzurufen.
+- Einen Rekursionsschritt: Das Problem wird verkleinert, und die Funktion ruft sich mit dem kleineren Problem auf. Jeder Schritt muss näher an den Basisfall heranführen.
+
+Fehlt der Basisfall oder wird das Problem nicht kleiner, ruft sich die Funktion endlos selbst auf.
+
+## Das klassische Beispiel: Fakultät
+
+Die Fakultät n! ist das Produkt 1 · 2 · 3 · ... · n. Rekursiv lässt sie sich so definieren:
+- Basisfall: 0! = 1
+- Rekursionsschritt: n! = n · (n − 1)!
+
+In Code: Wenn n gleich 0 ist, gib 1 zurück, sonst gib n mal fakultaet(n − 1) zurück. Der Aufruf fakultaet(4) wird zu 4 · fakultaet(3), das wird zu 4 · 3 · fakultaet(2), und so weiter, bis fakultaet(0) die 1 liefert. Danach werden die Ergebnisse von innen nach aussen zusammengerechnet: 1, dann 1, dann 2, dann 6, dann 24.
+
+## Was im Hintergrund passiert: der Call Stack
+
+Wie merkt sich der Computer, wo er nach einem Funktionsaufruf weitermachen muss? Mit dem Call Stack, einem Stapel im Speicher. Bei jedem Funktionsaufruf wird ein neuer Stack Frame oben auf den Stapel gelegt. Er enthält:
+- die Parameter des Aufrufs (zum Beispiel n = 3),
+- die lokalen Variablen,
+- die Rücksprungadresse, also wo es nach dem Aufruf weitergeht.
+
+Ist die Funktion fertig, wird ihr Frame wieder vom Stapel genommen (LIFO-Prinzip: Last In, First Out), und der darunterliegende Aufruf macht weiter.
+
+Bei fakultaet(4) liegen also auf dem Höhepunkt fünf Frames übereinander: für n = 4, 3, 2, 1 und 0. Jeder Aufruf hat seine eigene Kopie von n. Deshalb kommen sich die Aufrufe nicht in die Quere, obwohl alle dieselbe Variable "n" verwenden.
+
+## Stack Overflow
+
+Der Call Stack ist begrenzt, oft auf wenige Megabyte. Eine Rekursion ohne Basisfall, oder eine sehr tiefe Rekursion (zum Beispiel 100 000 Ebenen), füllt den Stapel, bis kein Platz mehr da ist. Dann stürzt das Programm mit einem Stack Overflow ab. Python bricht standardmässig schon bei etwa 1000 Ebenen ab, um das zu verhindern.
+
+Das ist auch der Grund, warum rekursive Lösungen Speicher kosten: Die Platzkomplexität ist mindestens so gross wie die maximale Rekursionstiefe.
+
+## Wenn Rekursion explodiert: Fibonacci
+
+Die Fibonacci-Zahlen sind definiert als fib(0) = 0, fib(1) = 1 und fib(n) = fib(n − 1) + fib(n − 2). Direkt so programmiert ist das extrem langsam. Warum? fib(5) ruft fib(4) und fib(3) auf. fib(4) ruft aber wieder fib(3) auf. Dieselben Werte werden also immer wieder neu berechnet. Der Aufrufbaum verdoppelt sich ungefähr mit jeder Ebene, die Laufzeit ist exponentiell, etwa O(1.6^n).
+
+Die Lösung heisst Memoization: Man speichert jedes berechnete Ergebnis, zum Beispiel in einer Hashtabelle. Wird derselbe Wert nochmal gebraucht, schaut man nur nach. Jetzt wird jedes fib(k) nur einmal berechnet, und die Laufzeit fällt auf O(n). Genau diese Idee ist der Kern der dynamischen Programmierung.
+
+## Rekursion und Iteration
+
+Jede Rekursion lässt sich auch mit einer Schleife schreiben, wenn man den Stack selbst verwaltet, und umgekehrt. Bei Problemen mit verschachtelter Struktur ist Rekursion aber viel natürlicher:
+- Bäume durchlaufen: Verarbeite den Knoten, dann rekursiv den linken und den rechten Teilbaum.
+- Divide and Conquer: Mergesort teilt die Liste, sortiert beide Hälften rekursiv und fügt sie zusammen.
+- Backtracking: Sudoku lösen, indem man eine Zahl probiert, rekursiv weitermacht und bei einer Sackgasse zurückgeht.
+
+Eine Sonderform ist die Endrekursion (Tail Recursion): Der rekursive Aufruf ist das Allerletzte, was die Funktion tut. Manche Compiler, zum Beispiel in Scala oder Kotlin mit tailrec, können das automatisch in eine Schleife umwandeln, sodass kein Stack wächst. Java und Python machen das nicht.
+
+## So denkst du rekursiv
+
+Der Trick ist, der Rekursion zu vertrauen. Überleg dir nicht den ganzen Aufrufbaum. Frag dich nur:
+- Was ist der einfachste Fall, und was ist dort die Antwort?
+- Wenn ich annehme, dass die Funktion für ein kleineres Problem schon richtig funktioniert, wie baue ich daraus die Lösung für das aktuelle Problem?
+
+Das ist dasselbe Prinzip wie bei der vollständigen Induktion in der Mathematik: Induktionsanfang ist der Basisfall, der Induktionsschritt ist der Rekursionsschritt.
+
+?? Welche zwei Bestandteile braucht jede korrekte Rekursion?
+- Eine Schleife und eine globale Variable
+* Einen Basisfall und einen Rekursionsschritt, der das Problem verkleinert
+- Einen Stack und eine Queue
+- Zwei rekursive Aufrufe
+> Der Basisfall beendet die Rekursion, und der Rekursionsschritt muss sich ihm nähern.
+
+?? Was wird bei jedem Funktionsaufruf auf den Call Stack gelegt?
+- Der gesamte Programmcode
+* Ein Stack Frame mit Parametern, lokalen Variablen und Rücksprungadresse
+- Nur der Rückgabewert
+- Eine Kopie des Heaps
+> Jeder Aufruf bekommt einen eigenen Frame, deshalb hat jede Ebene ihre eigene Kopie der Variablen.
+
+?? Warum ist die naive rekursive Fibonacci-Funktion so langsam?
+- Weil Addition teuer ist
+- Weil der Basisfall fehlt
+* Weil dieselben Teilergebnisse immer wieder neu berechnet werden
+- Weil sie einen Stack Overflow erzeugt
+> Der Aufrufbaum wächst exponentiell. Mit Memoization wird jeder Wert nur einmal berechnet, und die Laufzeit fällt auf O(n).
+
+?? Was verursacht typischerweise einen Stack Overflow?
+- Eine zu grosse Hashtabelle
+* Eine zu tiefe oder endlose Rekursion
+- Zu viele Variablen im Heap
+- Eine Division durch 0
+> Jede Rekursionsebene belegt Platz auf dem begrenzten Call Stack, bis er voll ist.

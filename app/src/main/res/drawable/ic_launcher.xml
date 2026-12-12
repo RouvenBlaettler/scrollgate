@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Einfaches Icon: Tor/Schranke auf dunklem Grund -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#16161D" android:pathData="M0,0h108v108h-108z" />
+    <path android:fillColor="#3DDC84" android:pathData="M30,28h10v54h-10z" />
+    <path android:fillColor="#3DDC84" android:pathData="M68,28h10v54h-10z" />
+    <path android:fillColor="#5B8CFF" android:pathData="M40,46h28v8h-28z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M44,62h20v4h-20z" />
+</vector>

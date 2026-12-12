@@ -1,0 +1,76 @@
+# Graphen durchsuchen: BFS und DFS
+
+Soziale Netzwerke, Strassenkarten, Abhängigkeiten zwischen Modulen, Links zwischen Webseiten: All das sind Graphen. Ein Graph besteht aus Knoten (Vertices) und Kanten (Edges), die Knoten verbinden. Kanten können gerichtet sein (A folgt B auf Instagram, aber nicht umgekehrt) oder ungerichtet (A und B sind befreundet), und sie können Gewichte haben, etwa Distanzen.
+
+## Wie speichert man einen Graphen?
+
+Es gibt zwei übliche Darstellungen.
+
+Adjazenzmatrix: Eine n × n Tabelle. Eintrag [i][j] ist 1, wenn es eine Kante von i nach j gibt. Vorteil: In O(1) prüfen, ob zwei Knoten verbunden sind. Nachteil: Braucht immer O(n²) Speicher, auch wenn es kaum Kanten gibt.
+
+Adjazenzliste: Für jeden Knoten eine Liste seiner Nachbarn. Braucht nur O(n + m) Speicher, wobei m die Anzahl Kanten ist. Die meisten echten Graphen sind dünn besetzt (du bist nicht mit allen 3 Milliarden Instagram-Nutzern befreundet), deshalb ist die Adjazenzliste meist die bessere Wahl.
+
+## Die Grundfrage: Systematisch alles besuchen
+
+Viele Graphprobleme beginnen gleich: Ab einem Startknoten alle erreichbaren Knoten besuchen, ohne sich im Kreis zu drehen. Dafür merkt man sich in einer Menge, welche Knoten man schon besucht hat. Es gibt zwei grundlegende Strategien, die sich nur in einer Sache unterscheiden: in welcher Reihenfolge man die noch offenen Knoten abarbeitet.
+
+## Breitensuche (BFS)
+
+Breadth-First Search erkundet den Graphen in Wellen. Zuerst den Startknoten, dann alle seine direkten Nachbarn, dann alle Nachbarn der Nachbarn, und so weiter. Man kann sich das vorstellen wie einen Stein, der ins Wasser fällt, und die Ringe breiten sich gleichmässig aus.
+
+Die passende Datenstruktur ist eine Queue (Warteschlange, FIFO: First In, First Out):
+- Lege den Startknoten in die Queue und markiere ihn als besucht.
+- Solange die Queue nicht leer ist: Nimm den vordersten Knoten heraus.
+- Füge alle seine Nachbarn, die noch nicht besucht sind, hinten an die Queue an und markiere sie.
+
+Die wichtigste Eigenschaft: In einem ungewichteten Graphen findet BFS die kürzesten Wege, gemessen in Anzahl Kanten. Weil die Wellen gleichmässig wachsen, wird jeder Knoten zum ersten Mal über den kürzesten möglichen Weg erreicht. Darum benutzt man BFS etwa für "Wie viele Freundschaften liegen zwischen mir und dieser Person?" oder für den kürzesten Weg in einem Labyrinth.
+
+## Tiefensuche (DFS)
+
+Depth-First Search geht so tief wie möglich, bevor sie umkehrt. Vom Startknoten zu einem Nachbarn, von dort wieder zu einem Nachbarn, immer weiter, bis es nicht mehr weitergeht. Dann geht sie einen Schritt zurück und probiert die nächste Abzweigung. Genau so würdest du ein Labyrinth mit einer Hand an der Wand erkunden.
+
+Die passende Datenstruktur ist ein Stack (Stapel, LIFO: Last In, First Out). Sehr oft schreibt man DFS aber einfach rekursiv: Besuche einen Knoten, markiere ihn, und rufe die Funktion für jeden unbesuchten Nachbarn auf. Der Call Stack übernimmt dann die Rolle des Stacks.
+
+DFS findet nicht unbedingt kürzeste Wege. Dafür ist sie ideal für Fragen über die Struktur eines Graphen:
+- Gibt es einen Zyklus? Wenn DFS auf einen Knoten trifft, der gerade noch auf dem aktuellen Pfad liegt, hat man einen Kreis gefunden.
+- Topologische Sortierung: In welcher Reihenfolge muss ich Module belegen oder Programmteile kompilieren, damit alle Voraussetzungen vorher erfüllt sind?
+- Zusammenhangskomponenten: Welche Gruppen von Knoten hängen zusammen?
+- Backtracking-Probleme wie Sudoku oder das Finden aller Wege.
+
+## Laufzeit
+
+Beide Verfahren besuchen jeden Knoten einmal und schauen sich jede Kante einmal (bei ungerichteten Graphen zweimal) an. Mit einer Adjazenzliste ergibt das O(n + m), also linear in der Grösse des Graphen. Mit einer Adjazenzmatrix wird es O(n²), weil man für jeden Knoten die ganze Zeile nach Nachbarn absuchen muss.
+
+Beim Speicher gibt es einen praktischen Unterschied: BFS muss eine ganze "Welle" gleichzeitig in der Queue halten, das kann bei breiten Graphen sehr viel sein. DFS hält nur den aktuellen Pfad, kann bei sehr tiefen Graphen rekursiv aber einen Stack Overflow auslösen.
+
+## Und mit Gewichten?
+
+Haben Kanten unterschiedliche Längen, reicht BFS für kürzeste Wege nicht mehr, weil ein Weg mit mehr Kanten insgesamt kürzer sein kann. Dann verwendet man Dijkstras Algorithmus. Er ist im Grunde eine BFS, bei der die Queue durch eine Priority Queue ersetzt wird: Es wird immer der Knoten mit der bisher kleinsten Gesamtdistanz als Nächstes bearbeitet. Das funktioniert, solange es keine negativen Gewichte gibt.
+
+?? Welche Datenstruktur verwendet die Breitensuche (BFS)?
+* Eine Queue (FIFO)
+- Einen Stack (LIFO)
+- Eine Hashtabelle als einzige Struktur
+- Einen binären Suchbaum
+> Die Queue sorgt dafür, dass Knoten in der Reihenfolge ihrer Entfernung vom Start bearbeitet werden.
+
+?? Was findet BFS in einem ungewichteten Graphen garantiert?
+- Den längsten Weg
+* Kürzeste Wege gemessen in Anzahl Kanten
+- Alle Zyklen
+- Eine topologische Sortierung
+> Weil die Suche wellenförmig wächst, wird jeder Knoten zuerst über einen kürzesten Weg erreicht.
+
+?? Wofür eignet sich die Tiefensuche (DFS) besonders gut?
+- Für kürzeste Wege in gewichteten Graphen
+* Für Zyklenerkennung und topologische Sortierung
+- Um eine Adjazenzmatrix zu verkleinern
+- Für das Sortieren von Zahlen
+> DFS folgt Pfaden bis zum Ende und erkennt so Rückkanten (Zyklen) und Abhängigkeitsreihenfolgen.
+
+?? Welche Laufzeit haben BFS und DFS mit einer Adjazenzliste?
+- O(n²)
+- O(log n)
+* O(n + m)
+- O(n · m)
+> Jeder Knoten und jede Kante wird nur konstant oft angeschaut.

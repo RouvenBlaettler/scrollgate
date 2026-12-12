@@ -1,0 +1,85 @@
+# Was passiert, wenn du eine Webseite öffnest?
+
+Du tippst "uzh.ch" in den Browser, drückst Enter, und eine halbe Sekunde später ist die Seite da. Dazwischen passieren erstaunlich viele Dinge, und fast jedes davon ist ein eigenes Teilgebiet der Informatik. Gehen wir es Schritt für Schritt durch.
+
+## Schritt 1: DNS, das Telefonbuch des Internets
+
+Computer finden sich im Netz nicht über Namen, sondern über IP-Adressen, zum Beispiel 130.60.184.132 (IPv4) oder eine längere IPv6-Adresse. Der Name "uzh.ch" muss also erst übersetzt werden. Das erledigt das Domain Name System (DNS).
+
+Zuerst schaut dein Computer in seinem eigenen Cache nach, ob er die Adresse kürzlich schon gebraucht hat. Wenn nicht, fragt er einen DNS-Resolver, meist den deines Internetanbieters. Kennt der die Antwort nicht, fragt er sich hierarchisch durch:
+- Ein Root-Server sagt: Für ".ch" frag diese Server.
+- Der ".ch"-Server sagt: Für "uzh.ch" ist dieser Nameserver zuständig.
+- Der Nameserver der UZH liefert schliesslich die IP-Adresse.
+
+Die Antworten werden für eine gewisse Zeit zwischengespeichert (TTL, Time to Live), damit nicht jede Anfrage diesen ganzen Weg gehen muss.
+
+## Schritt 2: Das Schichtenmodell
+
+Netzwerke sind in Schichten organisiert. Jede Schicht löst ein Problem und verlässt sich auf die Schicht darunter. Vereinfacht nach dem TCP/IP-Modell:
+- Anwendungsschicht: HTTP, also was der Browser eigentlich will.
+- Transportschicht: TCP oder UDP, also die zuverlässige Verbindung zwischen zwei Programmen.
+- Internetschicht: IP, also das Weiterleiten von Paketen über viele Router hinweg.
+- Netzzugangsschicht: Ethernet oder WLAN, also das Übertragen von Bits zum nächsten Gerät.
+
+Jede Schicht packt die Daten der oberen Schicht in einen eigenen Umschlag mit eigenem Header. Das nennt man Kapselung.
+
+## Schritt 3: TCP und der Three-Way Handshake
+
+IP selbst gibt keine Garantien. Pakete können verloren gehen, doppelt ankommen oder die Reihenfolge wechseln. TCP baut darauf eine zuverlässige Verbindung. Bevor Daten fliessen, einigen sich Client und Server mit dem Three-Way Handshake:
+- Der Client schickt SYN: "Ich möchte eine Verbindung, meine Startnummer ist x."
+- Der Server antwortet SYN-ACK: "Einverstanden, ich habe x bekommen, meine Startnummer ist y."
+- Der Client schickt ACK: "Ich habe y bekommen."
+
+Danach nummeriert TCP alle Bytes. Der Empfänger bestätigt, was angekommen ist. Fehlt eine Bestätigung, wird neu gesendet. Ausserdem regelt TCP die Geschwindigkeit (Flusskontrolle und Staukontrolle), damit weder der Empfänger noch das Netz überlastet werden.
+
+UDP ist die Alternative ohne all das: kein Handshake, keine Bestätigungen, keine Reihenfolge. Dafür ist es schneller und hat weniger Overhead. Ideal für Videocalls oder Online-Games, wo ein verlorenes Paket weniger schlimm ist als eine Verzögerung. DNS-Anfragen laufen übrigens meistens über UDP.
+
+## Schritt 4: TLS, damit niemand mitliest
+
+Bei "https" kommt nach dem TCP-Handshake noch ein TLS-Handshake. Der Server schickt ein Zertifikat, das beweist, dass er wirklich uzh.ch ist. Dieses Zertifikat ist von einer Zertifizierungsstelle signiert, der dein Browser vertraut. Danach handeln Client und Server mit asymmetrischer Kryptographie einen gemeinsamen geheimen Schlüssel aus. Mit diesem wird der Rest der Verbindung symmetrisch verschlüsselt, weil symmetrische Verschlüsselung viel schneller ist.
+
+## Schritt 5: HTTP-Anfrage und Antwort
+
+Jetzt endlich schickt der Browser eine HTTP-Anfrage, zum Beispiel GET / mit Headern wie dem Hostnamen und den akzeptierten Formaten. Der Server antwortet mit einem Statuscode und dem Inhalt:
+- 200 OK: Alles gut, hier ist die Seite.
+- 301 oder 302: Die Seite ist umgezogen, schau dort nach.
+- 404 Not Found: Gibt es nicht.
+- 500 Internal Server Error: Auf dem Server ist etwas schiefgegangen.
+
+HTTP ist zustandslos. Jede Anfrage steht für sich. Damit der Server dich trotzdem wiedererkennt, etwa nach dem Login, werden Cookies mitgeschickt.
+
+## Schritt 6: Der Browser baut die Seite
+
+Die Antwort ist zuerst nur HTML-Text. Der Browser parst ihn zu einem Baum, dem DOM. Für jedes Bild, jedes Stylesheet und jedes Script im HTML startet er weitere Anfragen, oft dutzende. Aus HTML und CSS berechnet er das Layout, malt die Pixel und führt JavaScript aus, das die Seite nachträglich verändern kann.
+
+## Warum das alles schnell geht
+
+Caching auf jeder Ebene (DNS, Browser, Content Delivery Networks nahe bei dir), das Wiederverwenden bestehender Verbindungen und neuere Protokolle wie HTTP/3, das auf UDP aufbaut und Handshakes zusammenlegt. Genau diese Optimierungen sind der Grund, warum eine Seite trotz all dieser Schritte in Sekundenbruchteilen lädt.
+
+?? Welche Aufgabe hat DNS?
+- Es verschlüsselt die Verbindung.
+* Es übersetzt Domainnamen in IP-Adressen.
+- Es sorgt dafür, dass Pakete in der richtigen Reihenfolge ankommen.
+- Es rendert die Webseite.
+> DNS ist das Telefonbuch: Aus "uzh.ch" wird eine IP-Adresse, mit der sich Computer finden.
+
+?? In welcher Reihenfolge läuft der TCP Three-Way Handshake?
+- ACK, SYN, SYN-ACK
+- SYN, ACK, FIN
+* SYN, SYN-ACK, ACK
+- HELLO, OK, START
+> Der Client fragt mit SYN, der Server bestätigt und fragt zurück mit SYN-ACK, der Client bestätigt mit ACK.
+
+?? Warum verwenden Videocalls oft UDP statt TCP?
+- UDP ist verschlüsselt, TCP nicht.
+* Ein verlorenes Paket ist weniger schlimm als die Verzögerung durch erneutes Senden.
+- TCP kann keine Videodaten übertragen.
+- UDP garantiert die Reihenfolge.
+> UDP verzichtet auf Bestätigungen und Neusenden. Das spart Zeit, und bei Echtzeit-Anwendungen ist aktuell wichtiger als vollständig.
+
+?? Was bedeutet der HTTP-Statuscode 404?
+- Serverfehler
+- Weiterleitung
+* Die angefragte Ressource wurde nicht gefunden.
+- Alles in Ordnung
+> 4xx-Codes sind Fehler auf Seiten der Anfrage, 404 heisst konkret: gibt es nicht.

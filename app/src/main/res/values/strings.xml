@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ScrollGate</string>
+    <string name="service_description">ScrollGate erkennt nur, welche App gerade geöffnet ist (Paketname). Wenn du TikTok, Instagram oder YouTube öffnest, zeigt es zuerst eine kurze CS-Lektion mit Quiz. Es liest keine Inhalte und sendet nichts ins Internet.</string>
+</resources>
